@@ -97,11 +97,14 @@ El hosting cPanel bloquea conexiones desde Vercel US. Solución:
 - **Resolución web (commit `07cf699`):** CTAs restaurados al bot `56982890047`. Confirmado en código el 2026-06-24.
 - **Pendiente Make:** crear conexión `Antocarz Bot` (System User token nuevo, caducidad Nunca) y asignarla a TODOS los módulos WhatsApp del escenario principal + escenario 24h.
 
-## Cambios web 2026-06-24 (en rama dev — pendiente deploy a prod)
+## Cambios web 2026-06-24 — DESPLEGADOS EN PRODUCCIÓN ✅ (2026-06-25)
 - **Estandarización tarjetas `/productos`** (commit `e6473a9`): `object-fit: contain` + `padding: 10px` en imágenes, `aspect-ratio: 4/3`, h3 con `-webkit-line-clamp: 2` + `min-height: 2.57em`, code con `text-overflow: ellipsis`. Solo afecta `src/pages/productos.astro` (scoped).
 - **Marquee marcas Car Audio** (commit `417498a`): strip de marcas animado que aparece entre los filtros y la grilla al seleccionar categoría "Car Audio". Marcas: ZTAudio · JBL · Pioneer · Boss Audio · Hertz · Recoil · Lanzar. Reutiliza `@keyframes marquee` de `animations.css`. Lógica en `applyFiltersAndSort()` via `classList.toggle('visible', cat === 'Car Audio')`.
+- **Marcas audio en Hero** (commit `91c167e`): JBL · Pioneer · Boss Audio · Hertz · Recoil · Lanzar agregadas al ticker inferior del Hero junto a ZTAudio. Archivo: `src/components/sections/Hero.astro`.
+- **GitHub actualizado:** `dev` → `main` mergeado y pusheado ✅
 - **⚠️ Bug pendiente:** `src/pages/leads.astro` línea 50 tiene `</Layout>` en lugar de `</BaseLayout>` — rompe el build si se activa esa ruta.
 - **Dashboard `/leads`:** existe en `src/pages/leads.astro`, usa JSONP → Google Apps Script → Google Sheets para mostrar conversaciones del bot. URL Apps Script incrustada en el cliente.
+- **⚠️ Aviso Vercel:** Node.js 20.x se depreca el 2026-10-01. Fix: agregar `"engines": { "node": "24.x" }` en `package.json`.
 
 ## Cambios web 2026-05-06 (en rama dev — pendiente aprobación cliente → `vercel deploy --prod`)
 - FAQ: doble acordeón — "Ver preguntas frecuentes" colapsa toda la sección; cada pregunta colapsa su respuesta
@@ -160,7 +163,24 @@ Encargado derivaciones: Jonathan — WA: 56931258163
 Google Sheet logs: https://docs.google.com/spreadsheets/d/1pNggz5LiklBNdYGA-gHvWserMoqTWBc0TPA7HiZaQ0E/
 ```
 
-### Estado del bot (2026-05-17) — EN PRODUCCIÓN ✅ v3.3 en Make y archivo
+### v4.3 (2026-11-30) — APLICADA en Make ✅ (en observación, re-auditar ~2026-12-07)
+- El bot pregunta la sucursal (1ª línea de la pregunta única); M53/M66 ya no guardan `lautaro` por defecto. Paso a paso: `.agents/whatsapp-bot/make-cambios-v4.3.md`.
+
+### Estado del bot (2026-11-18) — v4.2 en Make ✅ (en observación)
+- Paso a paso y diagnóstico: `.agents/whatsapp-bot/make-cambios-v4.2.md`. Prompt v4.2 en M32.
+- Arreglos: texto "null" limpiado en M53/M66/M69 · sucursal la decide Make (Balmaceda solo si el cliente la nombra, si no Lautaro) · bloque DATOS YA REGISTRADOS en el prompt · ruta handoff reordenada M63 → M66 → M68 → M69 con filtro `lead_sent_at` (1 template por cliente cada 24 h).
+- Data Store: campos nuevos `lead_sent_at` (Number, segundos Unix) y `lead_pending` (sin uso).
+- ⚠️ Regla: **cero operaciones extra en Make** — nada de escenarios nuevos ni programados.
+- Re-auditar ~2026-11-25 con export de "Hoja 1" (línea base 03–18 nov: 13 Lautaro / 9 Balmaceda / 127 sin sucursal, 89 "null", 40/96 conversaciones con handoff duplicado).
+
+### Estado del bot (2026-11-03) — v4.0 (reemplazado por v4.2)
+- Prompt **v4.0** ("primero el lead") en módulo 32 y en `system-prompt-antocarz-solo-info.md`. Paso a paso y pendientes: `.agents/whatsapp-bot/make-cambios-v4.md`
+- Router con respaldo: ruta handoff = `action=handoff` OR `response` contiene "aviso al equipo"
+- Pendientes Make al 03-11: Process data in order = Yes · M53 `handoff_done` → `{{14.handoff_done}}` · `locality` en M53/M66 · M69 `body_3` con `space` · ruta envíos fallidos (Sheets "Errores" + Gmail) · template Utility
+- Incidente 31-10 → 03-11: medio de pago Meta → templates no entregados sin error en Make
+- Línea base auditoría 2026-11-02: 53% handoff, ~30 leads/mes perdidos — re-auditar en 1–2 semanas
+
+### Estado del bot (2026-05-17) — v3.3 (reemplazado por v4.0)
 - Prompt en Make: **v3.3** ✅ desplegado 2026-05-17
 - Prompt en archivo: `system-prompt-antocarz-solo-info.md` — **v3.3**
 - v3.3 incluye: handoff JSON con campos individuales (`client_name`, `locality`, `vehicle`, `service`) para template Meta
