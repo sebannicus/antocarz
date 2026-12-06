@@ -106,5 +106,12 @@ const showCampaign = Boolean(hasCampaign && ACTIVE_CAMPAIGN && isCampaignLive(AC
   .oferta-fija__campaign .oferta-fija__img.is-active { opacity: 1; }
 
   :global(html[data-campaign]) .oferta-fija__campaign { display: block; }
+  /* Las piezas de Navidad (2,78:1) a ancho completo quedaban muy altas
+     (~432px): el cliente pidió achicarlas. Se centran a 900px de ancho
+     (~324px de alto) sin recortar texto ni logo. En mobile no cambia. */
+  :global(html[data-campaign]) .oferta-fija--has-campaign {
+    max-width: 900px;
+    margin-inline: auto;
+  }
   :global(html[data-campaign]) .oferta-fija--has-campaign .oferta-fija__img--default { display: none; }
 </style>

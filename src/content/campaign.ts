@@ -62,7 +62,7 @@ function navidadBanner(n: number, alt: string): CampaignBanner {
   return {
     src: `/slides hero/banner-diciembre-${n}-2560.webp`,
     srcset: `/slides%20hero/banner-diciembre-${n}-1280.webp 1280w, /slides%20hero/banner-diciembre-${n}-2560.webp 2560w`,
-    sizes: '(min-width: 1248px) 1200px, 100vw',
+    sizes: '(min-width: 948px) 900px, 100vw',
     width: 2560,
     height: 922,
     alt,
