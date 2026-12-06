@@ -13,7 +13,7 @@
  *    para revisarla fuera de fecha o comparar contra la versión normal.
  */
 
-/** Banner que reemplaza al fijo de ofertas (OfertaFija.astro) durante la campaña. */
+/** Pieza que reemplaza al banner fijo de ofertas (OfertaFija.astro) durante la campaña. */
 export interface CampaignBanner {
   src: string;
   srcset: string;
@@ -34,7 +34,8 @@ export interface Campaign {
   forceDark: boolean;
   /** <meta name="theme-color"> mientras la campaña está activa. */
   themeColor?: string;
-  banner?: CampaignBanner;
+  /** Una o más piezas; con varias, OfertaFija las rota (crossfade). */
+  banners?: CampaignBanner[];
 }
 
 export const HALLOWEEN_2026: Campaign = {
@@ -45,7 +46,7 @@ export const HALLOWEEN_2026: Campaign = {
   previewParam: 'halloween',
   forceDark: true,
   themeColor: '#0B0814',
-  banner: {
+  banners: [{
     // Pieza del cliente v2 (banner_antocarz_halloween_v2.png, 7090px) → versiones optimizadas.
     src: '/slides hero/banner_antocarz_halloween_v2-2560.webp',
     // %20 obligatorio: en srcset un espacio separa la URL del descriptor.
@@ -54,8 +55,19 @@ export const HALLOWEEN_2026: Campaign = {
     width: 2560,
     height: 620,
     alt: 'Ofertas del terror — Revisa las ofertas disponibles en Antocarz',
-  },
+  }],
 };
+
+function navidadBanner(n: number, alt: string): CampaignBanner {
+  return {
+    src: `/slides hero/banner-diciembre-${n}-2560.webp`,
+    srcset: `/slides%20hero/banner-diciembre-${n}-1280.webp 1280w, /slides%20hero/banner-diciembre-${n}-2560.webp 2560w`,
+    sizes: '(min-width: 1248px) 1200px, 100vw',
+    width: 2560,
+    height: 922,
+    alt,
+  };
+}
 
 export const NAVIDAD_2026: Campaign = {
   id: 'navidad',
@@ -66,7 +78,12 @@ export const NAVIDAD_2026: Campaign = {
   previewParam: 'navidad',
   forceDark: true,
   themeColor: '#0A1D14',
-  // Sin banner propio: sigue el banner fijo del mes hasta que el cliente mande la pieza navideña.
+  // Piezas del cliente (bannerdiciembre{1,2,3}.jpeg, 5906px) → WebP 1280/2560. Rotan en OfertaFija.
+  banners: [
+    navidadBanner(1, 'Protege tu familia, regala seguridad — Navidad Antocarz Seguridad Automotriz'),
+    navidadBanner(2, 'Tu felicidad y tu tranquilidad en nuestras manos — Navidad Antocarz'),
+    navidadBanner(3, 'Tu felicidad y tu tranquilidad en nuestras manos — Antocarz Seguridad Automotriz'),
+  ],
 };
 
 /** Momento objetivo del contador regresivo de la campaña de Navidad. */

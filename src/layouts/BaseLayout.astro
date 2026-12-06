@@ -162,8 +162,8 @@ const navidadFont = 'https://fonts.googleapis.com/css2?family=Playfair+Display:i
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <!-- Preload del banner fijo (LCP): el de la campaña si está activa -->
-    {preloadOfferBanner && (campaignLive && ACTIVE_CAMPAIGN?.banner ? (
-      <link rel="preload" as="image" href={ACTIVE_CAMPAIGN.banner.src} imagesrcset={ACTIVE_CAMPAIGN.banner.srcset} imagesizes={ACTIVE_CAMPAIGN.banner.sizes} />
+    {preloadOfferBanner && (campaignLive && ACTIVE_CAMPAIGN?.banners?.length ? (
+      <link rel="preload" as="image" href={ACTIVE_CAMPAIGN.banners[0].src} imagesrcset={ACTIVE_CAMPAIGN.banners[0].srcset} imagesizes={ACTIVE_CAMPAIGN.banners[0].sizes} />
     ) : (
       <link rel="preload" as="image" href="/slides hero/banner-noviembre-2560.webp" imagesrcset="/slides%20hero/banner-noviembre-1280.webp 1280w, /slides%20hero/banner-noviembre-2560.webp 2560w" imagesizes="(min-width: 1248px) 1200px, 100vw" />
     ))}

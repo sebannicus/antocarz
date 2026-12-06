@@ -5,32 +5,38 @@
  * ofertas que el cliente quiere siempre visible — a diferencia del slider
  * del Hero, que sigue rotando las otras imágenes.
  *
- * Si la campaña de temporada trae su propio banner (src/content/campaign.ts),
- * se renderizan ambos y el CSS muestra el que corresponde según
+ * Si la campaña de temporada trae sus propias piezas (src/content/campaign.ts),
+ * se renderizan junto a la de siempre y el CSS muestra lo que corresponde según
  * html[data-campaign]. Así el cambio de vuelta es automático al terminar la
- * campaña, incluso en páginas prerenderizadas. El banner visible se carga
- * eager; el oculto queda lazy (un <img> lazy con display:none no se descarga).
+ * campaña, incluso en páginas prerenderizadas. Lo visible se carga eager; lo
+ * oculto queda lazy (un <img> lazy con display:none no se descarga).
+ * Con varias piezas de campaña, rotan con crossfade (todas miden lo mismo).
  */
 import { ACTIVE_CAMPAIGN, isCampaignLive } from '../../content/campaign';
 
-const campaignBanner = ACTIVE_CAMPAIGN?.banner;
-const showCampaign = Boolean(campaignBanner && ACTIVE_CAMPAIGN && isCampaignLive(ACTIVE_CAMPAIGN, Astro.url));
+const campaignBanners = ACTIVE_CAMPAIGN?.banners ?? [];
+const hasCampaign = campaignBanners.length > 0;
+const showCampaign = Boolean(hasCampaign && ACTIVE_CAMPAIGN && isCampaignLive(ACTIVE_CAMPAIGN, Astro.url));
 ---
 
 <div class="container oferta-fija-wrap">
-  <a class:list={['oferta-fija', { 'oferta-fija--has-campaign': campaignBanner }]} href="/productos?categoria=Ofertas" data-wa-source="oferta-fija" aria-label="Ver productos en oferta">
-    {campaignBanner && (
-      <img
-        src={campaignBanner.src}
-        srcset={campaignBanner.srcset}
-        sizes={campaignBanner.sizes}
-        width={campaignBanner.width}
-        height={campaignBanner.height}
-        alt={campaignBanner.alt}
-        class="oferta-fija__img oferta-fija__img--campaign"
-        loading={showCampaign ? 'eager' : 'lazy'}
-        fetchpriority={showCampaign ? 'high' : 'auto'}
-      />
+  <a class:list={['oferta-fija', { 'oferta-fija--has-campaign': hasCampaign }]} href="/productos?categoria=Ofertas" data-wa-source="oferta-fija" aria-label="Ver productos en oferta">
+    {hasCampaign && (
+      <div class="oferta-fija__campaign" data-oferta-rotator>
+        {campaignBanners.map((b, i) => (
+          <img
+            src={b.src}
+            srcset={b.srcset}
+            sizes={b.sizes}
+            width={b.width}
+            height={b.height}
+            alt={b.alt}
+            class:list={['oferta-fija__img', { 'is-active': i === 0 }]}
+            loading={showCampaign && i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={showCampaign && i === 0 ? 'high' : 'auto'}
+          />
+        ))}
+      </div>
     )}
     <img
       src="/slides hero/banner-noviembre-2560.webp"
@@ -45,6 +51,23 @@ const showCampaign = Boolean(campaignBanner && ACTIVE_CAMPAIGN && isCampaignLive
     />
   </a>
 </div>
+
+<script>
+  // Rota las piezas de campaña solo si la campaña está visible y hay más de una.
+  const ROTATE_MS = 5000;
+  const rotator = document.querySelector<HTMLElement>('[data-oferta-rotator]');
+  const imgs = rotator ? Array.from(rotator.querySelectorAll<HTMLImageElement>('.oferta-fija__img')) : [];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (imgs.length > 1 && !reduceMotion && document.documentElement.hasAttribute('data-campaign')) {
+    let current = 0;
+    setInterval(() => {
+      imgs[current].classList.remove('is-active');
+      current = (current + 1) % imgs.length;
+      imgs[current].classList.add('is-active');
+    }, ROTATE_MS);
+  }
+</script>
 
 <style>
   .oferta-fija-wrap {
@@ -62,14 +85,26 @@ const showCampaign = Boolean(campaignBanner && ACTIVE_CAMPAIGN && isCampaignLive
   }
 
   /* width/height en cada <img> reservan su proporción nativa (sin CLS),
-     ahora que puede haber dos piezas con proporciones distintas. */
+     ahora que puede haber piezas con proporciones distintas. */
   .oferta-fija__img {
     width: 100%;
     height: auto;
     display: block;
   }
 
-  .oferta-fija__img--campaign { display: none; }
-  :global(html[data-campaign]) .oferta-fija__img--campaign { display: block; }
+  /* Piezas de campaña: la primera en flujo (da la altura), el resto encima. */
+  .oferta-fija__campaign { display: none; position: relative; }
+  .oferta-fija__campaign .oferta-fija__img {
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+  .oferta-fija__campaign .oferta-fija__img:not(:first-child) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+  .oferta-fija__campaign .oferta-fija__img.is-active { opacity: 1; }
+
+  :global(html[data-campaign]) .oferta-fija__campaign { display: block; }
   :global(html[data-campaign]) .oferta-fija--has-campaign .oferta-fija__img--default { display: none; }
 </style>
