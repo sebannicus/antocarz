@@ -1,5 +1,5 @@
 ---
-import { textoPrecio, type ProductoTienda } from '../../lib/tienda';
+import { fechaCorta, formatoPesos, textoPrecio, type ProductoTienda } from '../../lib/tienda';
 
 interface Props {
   producto: ProductoTienda;
@@ -9,6 +9,7 @@ interface Props {
 
 const { producto: p, prioridad = false } = Astro.props;
 const foto = p.imagenes[0];
+const oferta = p.oferta && p.precio.modo !== 'consultar' ? p.oferta : null;
 ---
 <a
   href={`/tienda/${p.slug}`}
@@ -25,12 +26,17 @@ const foto = p.imagenes[0];
       <img src="/images/products/radio-ztaudio-1.webp" alt="" loading="lazy" width="400" height="300" class="tienda-card__sin-foto" />
     )}
     {p.destacado && <span class="tienda-card__badge">Destacado</span>}
+    {oferta && <span class="tienda-card__exclusivo">Exclusivo online</span>}
   </div>
   <div class="tienda-card__cuerpo">
     {p.categoria && <span class="tienda-card__cat">{p.categoria}</span>}
     <h3 class="tienda-card__titulo">{p.titulo}</h3>
     <span class={`tienda-card__disp tienda-card__disp--${p.disponibilidad}`}>{p.disponibilidadTexto}</span>
-    <span class="tienda-card__precio">{textoPrecio(p.precio)}</span>
+    <span class="tienda-card__precio">
+      {oferta && <s class="tienda-card__normal">{formatoPesos(oferta.precioNormal)}</s>}
+      {textoPrecio(p.precio)}
+    </span>
+    {oferta && <span class="tienda-card__hasta">Hasta el {fechaCorta(oferta.hasta)}</span>}
     <span class="tienda-card__cta">Ver producto</span>
   </div>
 </a>
@@ -81,6 +87,26 @@ const foto = p.imagenes[0];
     padding: 4px 10px;
     border-radius: 50px;
   }
+  .tienda-card__exclusivo {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #e11d48;
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 50px;
+  }
+  .tienda-card__normal {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+  .tienda-card__hasta { font-size: 0.75rem; color: #fda4af; font-weight: 600; }
   .tienda-card__cuerpo {
     display: flex;
     flex-direction: column;

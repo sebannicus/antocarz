@@ -109,7 +109,7 @@ const schema = productos && {
     grid.addEventListener('click', (e) => {
       const card = (e.target as HTMLElement).closest<HTMLElement>('.tienda-card');
       if (!card) return;
-      window.gtag('event', 'select_item', {
+      window.gtag?.('event', 'select_item', {
         item_list_id: 'tienda',
         items: [{ item_id: card.dataset.itemId, item_name: card.dataset.itemName, item_category: card.dataset.itemCategory }],
       });

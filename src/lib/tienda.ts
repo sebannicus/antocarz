@@ -15,6 +15,8 @@ export interface ProductoTienda {
   categoria: string | null;
   marca: string | null;
   precio: PrecioTienda;
+  /** Oferta exclusiva de la tienda online vigente (el precio de arriba ya es el de oferta). Vence sola en AntoDev. */
+  oferta?: { precioNormal: number; hasta: string } | null;
   disponibilidad: 'disponible' | 'ultimas_unidades' | 'a_pedido';
   disponibilidadTexto: string;
   destacado: boolean;
@@ -31,9 +33,9 @@ function urlTienda(): string {
  * Lista de la tienda. Si AntoDev no responde, devuelve `null` (la página muestra un aviso y el botón de WhatsApp)
  * en vez de romper el sitio.
  */
-export async function obtenerTienda(): Promise<ProductoTienda[] | null> {
+export async function obtenerTienda(opciones: { esperaMs?: number } = {}): Promise<ProductoTienda[] | null> {
   try {
-    const res = await fetch(urlTienda(), { signal: AbortSignal.timeout(5000), headers: { accept: 'application/json' } });
+    const res = await fetch(urlTienda(), { signal: AbortSignal.timeout(opciones.esperaMs ?? 5000), headers: { accept: 'application/json' } });
     if (!res.ok) return null;
     const cuerpo = (await res.json()) as { productos?: ProductoTienda[] };
     return Array.isArray(cuerpo.productos) ? cuerpo.productos : null;
@@ -55,12 +57,26 @@ export function textoPrecio(p: PrecioTienda): string {
   return `${p.modo === 'desde' ? 'Desde ' : ''}${pesos.format(p.monto)}`;
 }
 
+export const formatoPesos = (n: number) => pesos.format(n);
+
+/** `2026-12-24` → `24-12-2026`. */
+export const fechaCorta = (dia: string) => dia.split('-').reverse().join('-');
+
+/** Lo que el cliente dice en el mesón para que le cobren el precio exclusivo online. */
+export const FRASE_MESON = 'Vengo por la oferta de la tienda online';
+
+/** Productos con precio exclusivo online vigente (en el orden de la tienda: destacados primero). */
+export function enOferta(productos: ProductoTienda[]): ProductoTienda[] {
+  return productos.filter((p) => p.oferta && p.precio.modo !== 'consultar');
+}
+
 /**
  * Enlace al bot de WhatsApp. El mensaje sigue el formato que el bot reconoce como lead web con código de producto
  * («me interesa el producto: X (Cód: N)»), así se salta la fase informativa y pide solo los datos que faltan.
  */
-export function enlaceWhatsApp(numero: string, p: Pick<ProductoTienda, 'titulo' | 'codigo'>): string {
-  const texto = `Hola Antocarz 👋 Los vi en la tienda de su página web y me interesa el producto: ${p.titulo} (Cód: ${p.codigo}). ¿Pueden darme más información?`;
+export function enlaceWhatsApp(numero: string, p: Pick<ProductoTienda, 'titulo' | 'codigo' | 'precio' | 'oferta'>): string {
+  const oferta = p.oferta && p.precio.modo !== 'consultar' ? ` con el precio exclusivo de la tienda online (${pesos.format(p.precio.monto)})` : '';
+  const texto = `Hola Antocarz 👋 Los vi en la tienda de su página web y me interesa el producto: ${p.titulo} (Cód: ${p.codigo})${oferta}. ¿Pueden darme más información?`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 

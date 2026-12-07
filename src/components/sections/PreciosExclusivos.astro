@@ -1,0 +1,81 @@
+---
+/**
+ * PreciosExclusivos.astro — Antocarz
+ * «Precios exclusivos tienda online» en la portada: productos de la tienda con oferta vigente (R-289 de AntoDev).
+ * El precio se cobra en el mesón a quien dice la frase. Sin ofertas vigentes (o si AntoDev no responde) la sección
+ * no aparece: la portada nunca espera más de 1,5 s por ella.
+ */
+import SectionLabel from '../ui/SectionLabel.astro';
+import TarjetaProducto from '../tienda/TarjetaProducto.astro';
+import { FRASE_MESON, enOferta, obtenerTienda } from '../../lib/tienda';
+
+const MAXIMO = 8;
+const productos = await obtenerTienda({ esperaMs: 1500 });
+const ofertas = productos ? enOferta(productos).slice(0, MAXIMO) : [];
+---
+{ofertas.length > 0 && (
+  <section class="exclusivos section" id="precios-exclusivos" aria-labelledby="exclusivos-heading">
+    <div class="container">
+      <div class="exclusivos__header">
+        <SectionLabel text="SOLO EN LA TIENDA ONLINE" align="center" />
+        <h2 class="exclusivos__title" id="exclusivos-heading">
+          Precios <span class="text-gradient-gold">exclusivos</span> tienda online
+        </h2>
+        <p class="exclusivos__sub">
+          Ofertas que solo publicamos aquí, por tiempo limitado. Consúltalas por WhatsApp o ven a la sucursal y di en el mesón:
+          <strong>«{FRASE_MESON}»</strong>.
+        </p>
+      </div>
+      <div class="exclusivos__grid" data-item-list="precios-exclusivos">
+        {ofertas.map((p, i) => <TarjetaProducto producto={p} prioridad={i < 2} />)}
+      </div>
+      <div class="exclusivos__cta-wrap">
+        <a href="/tienda" class="exclusivos__cta">Ver la tienda completa →</a>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  // GA4: lista de ofertas vista y producto elegido (mismos eventos que /tienda, otra lista).
+  const grid = document.querySelector<HTMLElement>('[data-item-list="precios-exclusivos"]');
+  if (grid && typeof window.gtag === 'function') {
+    const items = Array.from(grid.querySelectorAll<HTMLElement>('.tienda-card')).map((c, i) => ({
+      item_id: c.dataset.itemId,
+      item_name: c.dataset.itemName,
+      item_category: c.dataset.itemCategory,
+      index: i,
+    }));
+    window.gtag('event', 'view_item_list', { item_list_id: 'precios_exclusivos', item_list_name: 'Precios exclusivos tienda online', items });
+    grid.addEventListener('click', (e) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.tienda-card');
+      if (!card) return;
+      window.gtag?.('event', 'select_item', {
+        item_list_id: 'precios_exclusivos',
+        items: [{ item_id: card.dataset.itemId, item_name: card.dataset.itemName, item_category: card.dataset.itemCategory }],
+      });
+    });
+  }
+</script>
+
+<style>
+  .exclusivos { background: linear-gradient(to bottom, var(--color-bg), #140a0d 50%, var(--color-bg)); }
+  .exclusivos__header { text-align: center; max-width: 720px; margin: 0 auto 40px; }
+  .exclusivos__title { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 12px 0; }
+  .exclusivos__sub { color: var(--color-text-secondary); margin: 0; }
+  .exclusivos__sub strong { color: #fda4af; white-space: nowrap; }
+  .exclusivos__grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 280px)); justify-content: center; }
+  .exclusivos__cta-wrap { text-align: center; margin-top: 40px; }
+  .exclusivos__cta {
+    display: inline-block;
+    border: 1px solid var(--color-gold);
+    color: var(--color-gold);
+    font-weight: 800;
+    padding: 14px 28px;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: background 0.25s, color 0.25s;
+  }
+  .exclusivos__cta:hover { background: var(--color-gold); color: #000; }
+  @media (max-width: 600px) { .exclusivos__sub strong { white-space: normal; } }
+</style>
