@@ -9,7 +9,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // /tienda se arma en el servidor (lee AntoDev): no la detecta sola.
-      customPages: ['https://www.antocarz.cl/tienda'],
+      // customPages: ['https://www.antocarz.cl/tienda'], // activar junto con el link «Tienda» del menú
       filter: (page) => !page.includes('/dproducto') && !page.includes('.php'),
     }),
   ],

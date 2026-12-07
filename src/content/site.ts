@@ -62,7 +62,8 @@ export const SITE = {
   },
 
   nav: [
-    { label: 'Tienda', href: '/tienda' },
+    // Tienda: se activa cuando haya productos publicados en AntoDev (descomentar esta línea y customPages en astro.config.mjs).
+    // { label: 'Tienda', href: '/tienda' },
     { label: 'Ofertas', href: '/productos?categoria=Ofertas' },
     { label: 'Servicios', href: '#servicios' },
     { label: 'Productos', href: '/productos' },

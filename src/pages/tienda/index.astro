@@ -31,7 +31,7 @@ const schema = productos && {
   })),
 };
 ---
-<BaseLayout title={title} description={description} canonicalUrl={canonical}>
+<BaseLayout title={title} description={description} canonicalUrl={canonical} noIndex={!productos || productos.length === 0}>
   {schema && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
   <section class="tienda-hero">
     <div class="container">
