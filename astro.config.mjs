@@ -8,6 +8,8 @@ export default defineConfig({
   adapter: vercel(),
   integrations: [
     sitemap({
+      // /tienda se arma en el servidor (lee AntoDev): no la detecta sola.
+      customPages: ['https://www.antocarz.cl/tienda'],
       filter: (page) => !page.includes('/dproducto') && !page.includes('.php'),
     }),
   ],

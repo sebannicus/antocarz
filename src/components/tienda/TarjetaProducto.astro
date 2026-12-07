@@ -1,0 +1,129 @@
+---
+import { textoPrecio, type ProductoTienda } from '../../lib/tienda';
+
+interface Props {
+  producto: ProductoTienda;
+  /** Las primeras tarjetas cargan la foto de inmediato (están a la vista). */
+  prioridad?: boolean;
+}
+
+const { producto: p, prioridad = false } = Astro.props;
+const foto = p.imagenes[0];
+---
+<a
+  href={`/tienda/${p.slug}`}
+  class="tienda-card"
+  data-categoria={p.categoria ?? ''}
+  data-item-id={p.codigo}
+  data-item-name={p.titulo}
+  data-item-category={p.categoria ?? 'General'}
+>
+  <div class="tienda-card__foto">
+    {foto ? (
+      <img src={foto} alt={p.titulo} loading={prioridad ? 'eager' : 'lazy'} decoding="async" width="400" height="300" />
+    ) : (
+      <img src="/images/products/radio-ztaudio-1.webp" alt="" loading="lazy" width="400" height="300" class="tienda-card__sin-foto" />
+    )}
+    {p.destacado && <span class="tienda-card__badge">Destacado</span>}
+  </div>
+  <div class="tienda-card__cuerpo">
+    {p.categoria && <span class="tienda-card__cat">{p.categoria}</span>}
+    <h3 class="tienda-card__titulo">{p.titulo}</h3>
+    <span class={`tienda-card__disp tienda-card__disp--${p.disponibilidad}`}>{p.disponibilidadTexto}</span>
+    <span class="tienda-card__precio">{textoPrecio(p.precio)}</span>
+    <span class="tienda-card__cta">Ver producto</span>
+  </div>
+</a>
+
+<style>
+  .tienda-card {
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    transition: transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1), border-color 0.35s, background 0.35s;
+  }
+  .tienda-card:hover,
+  .tienda-card:focus-visible {
+    transform: translateY(-6px);
+    border-color: var(--color-gold);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .tienda-card__foto {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tienda-card__foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 10px;
+  }
+  .tienda-card__sin-foto { opacity: 0.35; }
+  .tienda-card__badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--color-gold);
+    color: #000;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 50px;
+  }
+  .tienda-card__cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    flex-grow: 1;
+  }
+  .tienda-card__cat {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+  .tienda-card__titulo {
+    font-size: 1rem;
+    line-height: 1.3;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+  }
+  .tienda-card__disp { font-size: 0.78rem; font-weight: 600; }
+  .tienda-card__disp::before { content: '● '; }
+  .tienda-card__disp--disponible { color: #4ade80; }
+  .tienda-card__disp--ultimas_unidades { color: #fbbf24; }
+  .tienda-card__disp--a_pedido { color: #93c5fd; }
+  .tienda-card__precio {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-gold);
+    margin-top: auto;
+  }
+  .tienda-card__cta {
+    margin-top: 6px;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .tienda-card:hover .tienda-card__cta { border-color: var(--color-gold); color: var(--color-gold); }
+</style>

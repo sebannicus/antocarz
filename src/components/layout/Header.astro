@@ -283,4 +283,9 @@ const resolveHref = (href: string) =>
     .header__hamburger { display: none; }
     .header__mobile-nav { display: none !important; }
   }
+  /* Con «Tienda» el menú tiene 9 entradas: en pantallas anchas, cada una en una sola línea. */
+  @media (min-width: 1200px) {
+    .header__nav  { gap: var(--space-5); }
+    .header__link { white-space: nowrap; }
+  }
 </style>

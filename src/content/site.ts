@@ -62,6 +62,7 @@ export const SITE = {
   },
 
   nav: [
+    { label: 'Tienda', href: '/tienda' },
     { label: 'Ofertas', href: '/productos?categoria=Ofertas' },
     { label: 'Servicios', href: '#servicios' },
     { label: 'Productos', href: '/productos' },

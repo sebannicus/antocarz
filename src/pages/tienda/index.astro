@@ -1,0 +1,146 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TarjetaProducto from '../../components/tienda/TarjetaProducto.astro';
+import { SITE } from '../../content/site';
+import { categoriasDe, obtenerTienda } from '../../lib/tienda';
+
+const productos = await obtenerTienda();
+const categorias = productos ? categoriasDe(productos) : [];
+
+// El CDN guarda la página 2 minutos: un cambio en AntoDev se ve en unos minutos y las visitas no recargan la base.
+Astro.response.headers.set(
+  'Cache-Control',
+  productos ? 'public, max-age=0, s-maxage=120, stale-while-revalidate=600' : 'no-store',
+);
+
+const title = 'Tienda Antocarz | Productos de seguridad y car audio en La Serena';
+const description =
+  'Productos seleccionados de Antocarz: car audio, seguridad, iluminación y más. Consulta disponibilidad e instalación por WhatsApp. Sucursales Lautaro 812 y Balmaceda 2033, La Serena.';
+const canonical = `${SITE.url.replace(/\/$/, '')}/tienda`;
+const waGeneral = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hola Antocarz 👋 Vi la tienda de su página web y quiero consultar por un producto.')}`;
+
+const schema = productos && {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Tienda Antocarz',
+  itemListElement: productos.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: `${canonical}/${p.slug}`,
+    name: p.titulo,
+  })),
+};
+---
+<BaseLayout title={title} description={description} canonicalUrl={canonical}>
+  {schema && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
+  <section class="tienda-hero">
+    <div class="container">
+      <span class="tienda-eyebrow">Tienda Antocarz</span>
+      <h1>Productos <span>seleccionados</span></h1>
+      <p>Elige tu producto y consúltanos por WhatsApp: te confirmamos disponibilidad, compatibilidad con tu vehículo e instalación en nuestras sucursales.</p>
+    </div>
+  </section>
+  <div class="hazard-stripes"></div>
+
+  <section class="tienda-main">
+    <div class="container">
+      {productos === null && (
+        <div class="tienda-aviso">
+          <p>No pudimos cargar la tienda en este momento.</p>
+          <a href={waGeneral} class="tienda-wa" data-wa-source="tienda" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+        </div>
+      )}
+      {productos && productos.length === 0 && (
+        <div class="tienda-aviso">
+          <p>Estamos preparando la tienda. Mientras tanto, revisa el <a href="/productos">catálogo completo</a> o escríbenos.</p>
+          <a href={waGeneral} class="tienda-wa" data-wa-source="tienda" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+        </div>
+      )}
+      {productos && productos.length > 0 && (
+        <>
+          {categorias.length > 1 && (
+            <div class="tienda-filtros" role="group" aria-label="Filtrar por categoría">
+              <button type="button" class="tienda-chip activo" data-filtro="" aria-pressed="true">Todo</button>
+              {categorias.map((c) => (
+                <button type="button" class="tienda-chip" data-filtro={c} aria-pressed="false">{c}</button>
+              ))}
+            </div>
+          )}
+          <div class="tienda-grid" id="tiendaGrid">
+            {productos.map((p, i) => <TarjetaProducto producto={p} prioridad={i < 4} />)}
+          </div>
+          <p class="tienda-nota">
+            ¿No encuentras lo que buscas? Revisa el <a href="/productos">catálogo completo</a> o
+            <a href={waGeneral} data-wa-source="tienda" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.
+          </p>
+        </>
+      )}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const grid = document.getElementById('tiendaGrid');
+  const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.tienda-chip'));
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      const filtro = chip.dataset.filtro ?? '';
+      for (const c of chips) {
+        const activo = c === chip;
+        c.classList.toggle('activo', activo);
+        c.setAttribute('aria-pressed', String(activo));
+      }
+      grid?.querySelectorAll<HTMLElement>('.tienda-card').forEach((card) => {
+        card.hidden = filtro !== '' && card.dataset.categoria !== filtro;
+      });
+      if (typeof window.gtag === 'function') window.gtag('event', 'catalog_filter', { filter_category: filtro || 'Todo', page: 'tienda' });
+    });
+  }
+
+  // GA4: lista vista y producto elegido.
+  if (grid && typeof window.gtag === 'function') {
+    const items = Array.from(grid.querySelectorAll<HTMLElement>('.tienda-card')).map((c, i) => ({
+      item_id: c.dataset.itemId,
+      item_name: c.dataset.itemName,
+      item_category: c.dataset.itemCategory,
+      index: i,
+    }));
+    window.gtag('event', 'view_item_list', { item_list_id: 'tienda', item_list_name: 'Tienda Antocarz', items });
+    grid.addEventListener('click', (e) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.tienda-card');
+      if (!card) return;
+      window.gtag('event', 'select_item', {
+        item_list_id: 'tienda',
+        items: [{ item_id: card.dataset.itemId, item_name: card.dataset.itemName, item_category: card.dataset.itemCategory }],
+      });
+    });
+  }
+</script>
+
+<style>
+  .tienda-hero { padding: 130px 0 56px; background: linear-gradient(to bottom, #111, var(--color-bg)); text-align: center; }
+  .tienda-hero h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); margin: 12px 0; }
+  .tienda-hero h1 span { color: var(--color-gold); }
+  .tienda-hero p { max-width: 640px; margin: 0 auto; color: var(--color-text-secondary); }
+  .tienda-eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--color-gold); }
+  .tienda-main { padding: 40px 0 100px; }
+  .tienda-filtros { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 32px; }
+  .tienda-chip {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    color: var(--color-text-primary);
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tienda-chip:hover { border-color: var(--color-gold); }
+  .tienda-chip.activo { background: var(--color-gold); border-color: var(--color-gold); color: #000; }
+  .tienda-grid { display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .tienda-grid :global([hidden]) { display: none; }
+  .tienda-aviso { text-align: center; padding: 60px 20px; color: var(--color-text-secondary); display: flex; flex-direction: column; gap: 20px; align-items: center; }
+  .tienda-aviso a:not(.tienda-wa), .tienda-nota a { color: var(--color-gold); }
+  .tienda-wa { background: #25d366; color: #000; font-weight: 800; padding: 14px 26px; border-radius: 12px; text-decoration: none; }
+  .tienda-nota { text-align: center; margin-top: 48px; color: var(--color-text-secondary); }
+</style>
