@@ -1,26 +1,30 @@
 # Bloque GIFT CARD NAVIDAD — prompt del bot (Anto)
 
-- **Estado:** LISTO para pegar (2026-12-11), apenas se publique la sección Gift Card en antocarz.cl. Si cambian montos o condiciones en la web (`src/content/campaign.ts` → `giftCard`), cambiar también aquí: el bot y la web tienen que decir lo mismo.
-- **Base:** prompt v4.3 (`system-prompt-antocarz-solo-info.md`). Se agrega **antes de `## SERVICIOS`** (si ya está el bloque VERANO, va justo después de él). No cambia el formato JSON ni las reglas de derivación.
-- **Make:** solo se pega texto en el campo System del **M32 (OpenAI)**. Ningún módulo, campo ni escenario nuevo → **cero operaciones extra**.
-- **Vigencia:** venta hasta el 28-dic-2026. El canje sigue 2 meses: el bloque se deja hasta el **28-feb-2027** y ese día se quita del M32.
+- **Estado:** INTEGRADO en el prompt **v4.4** → `prompt-v4.4-pegar-en-make.md` (prompt completo, listo para pegar). La web con la Gift Card está en producción desde el 2026-12-11.
+- **Regla:** toda Gift Card (compra o canje) se deriva a **Lautaro** (`branch` = "lautaro"); el bot nunca pregunta la sucursal en estos casos. M69 ya manda `branch = "lautaro"` al 56997371969: no hay que tocar módulos.
+- **Make:** solo se reemplaza el texto del campo System del **M32 (OpenAI)**. Cero operaciones extra.
+- **Vigencia:** venta en Navidad; el canje sigue 2 meses. El 28-feb-2027 se vuelve a pegar el prompt sin esta sección.
+- Si cambian montos o condiciones en la web (`src/content/campaign.ts` → `giftCard`), cambiarlos también en el prompt.
 
 ---
 
 ## A. Pasos en Make (a mano)
 
-1. Abrir el escenario principal → **M32 OpenAI** → campo System (el prompt).
-2. Buscar la línea `## SERVICIOS` y pegar el bloque B **justo encima**, con una línea `---` antes y otra después.
-3. Guardar el escenario (sin tocar nada más).
-4. Probar desde un celular que no sea de la empresa, con estos 3 mensajes (conversación nueva cada vez, o borrar el registro del Data Store de ese número):
-   - Mensaje de la web: `Hola Antocarz 🎁 Vi su página web y quiero comprar una Gift Card de $50.000 para regalar esta Navidad.` → debe hacer UNA pregunta (sucursal + física o digital) y en el mensaje siguiente derivar. Revisar que a Jonathan / Lautaro le llegue el template con "🎁 Gift Card $50.000" en Servicio.
-   - `¿tienen gift card?` → debe explicar en 2-3 líneas (montos, vigencia 2 meses) y ofrecer ayudar a comprarla.
-   - `tengo una gift card, ¿cómo la uso?` → debe pedir qué quiere instalar o comprar y derivar como canje.
-5. Revisar en la hoja "Hoja 1" que las 3 conversaciones quedaron registradas.
+1. Abrir el escenario principal → **M32 OpenAI** → campo System.
+2. Seleccionar todo el texto actual (Ctrl+A) y borrarlo.
+3. Abrir `prompt-v4.4-pegar-en-make.md`, copiar TODO (Ctrl+A, Ctrl+C) y pegarlo en el campo.
+4. Revisar que al final del campo los `{{...}}` del CONTEXTO DINÁMICO quedaron como píldoras de Make (igual que antes). Guardar el escenario.
+5. Probar desde un celular que no sea de la empresa (conversación nueva: borrar antes el registro de ese número en el Data Store):
+   - `Hola Antocarz 🎁 Vi su página web y quiero comprar una Gift Card de $50.000 para regalar esta Navidad.` → pregunta solo física o digital (sin sucursal ni vehículo) → responder `física` → deriva. El template debe llegar al **WhatsApp de Lautaro** con "🎁 Gift Card $50.000 — física" en Servicio.
+   - `¿tienen gift card?` → explica en 2-3 líneas y pregunta el monto.
+   - `tengo una gift card y quiero polarizar mi Corolla 2019` → deriva directo a Lautaro como canje.
+6. Revisar en "Hoja 1" que las 3 conversaciones quedaron con Sucursal = lautaro.
+
+Si algo sale raro: volver a pegar `prompt-v4.3-pegar-en-make.md` (versión anterior) y avisar.
 
 ---
 
-## B. Bloque para pegar en el prompt (M32), antes de `## SERVICIOS`
+## B. Borrador original del bloque (referencia — la versión vigente está dentro de prompt-v4.4)
 
 ```
 ## GIFT CARD ANTOCARZ (Navidad 2026)
