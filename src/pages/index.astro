@@ -23,14 +23,20 @@ import LocalMap from '../components/sections/LocalMap.astro';
 import CtaFinal from '../components/sections/CtaFinal.astro';
 import Instagram from '../components/sections/Instagram.astro';
 import NavidadRegalos from '../components/campaign/navidad/NavidadRegalos.astro';
+import NavidadGiftCard from '../components/campaign/navidad/NavidadGiftCard.astro';
+import NavidadGiftCardStrip from '../components/campaign/navidad/NavidadGiftCardStrip.astro';
 import { ACTIVE_CAMPAIGN } from '../content/campaign';
 
 const isNavidad = ACTIVE_CAMPAIGN?.id === 'navidad';
+// Con Gift Card: la franja reemplaza al banner fijo (sus piezas pasan al slider del Hero).
+const giftCard = isNavidad ? ACTIVE_CAMPAIGN?.giftCard : undefined;
 ---
 
 <BaseLayout preloadOfferBanner>
-  <OfertaFija />
+  <OfertaFija hideDuringCampaign={Boolean(giftCard)} />
+  {giftCard && <NavidadGiftCardStrip />}
   <Hero />
+  {giftCard && <NavidadGiftCard config={giftCard} />}
   {isNavidad && <NavidadRegalos />}
   <PreciosExclusivos />
   <Testimonials />

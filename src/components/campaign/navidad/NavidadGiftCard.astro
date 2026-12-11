@@ -1,0 +1,458 @@
+---
+/**
+ * NavidadGiftCard.astro — Antocarz · Campaña Navidad 2026
+ * Sección Gift Card: tarjeta de regalo visual + selector de monto + CTA a
+ * WhatsApp con el monto elegido (el bot y el equipo ven qué se quiere comprar).
+ * Montos y condiciones vienen de campaign.ts (NAVIDAD_2026.giftCard).
+ * Oculta salvo con <html data-campaign="navidad">.
+ *
+ * Sin pago en línea: la venta se cierra por WhatsApp / en sucursal.
+ */
+import { SITE } from '../../../content/site';
+import type { GiftCardConfig } from '../../../content/campaign';
+
+interface Props {
+  config: GiftCardConfig;
+}
+
+const { config } = Astro.props;
+
+const clp = (n: number) => '$' + n.toLocaleString('es-CL');
+const waText = (amount: string) =>
+  `Hola Antocarz 🎁 Vi su página web y quiero comprar una Gift Card de ${amount} para regalar esta Navidad.`;
+const waUrl = (amount: string) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(waText(amount))}`;
+const OTHER = 'otro monto';
+
+const STEPS = [
+  { n: '1', title: 'Elige el monto', text: 'Uno de la lista o el que tú quieras.' },
+  { n: '2', title: 'Escríbenos', text: 'Coordinamos el pago y el nombre de quien la recibe.' },
+  { n: '3', title: 'Regala', text: 'Te la entregamos lista para poner bajo el árbol.' },
+];
+---
+
+<section class="xm-gc section" id="giftcard" aria-labelledby="xm-gc-title" data-gc data-wa-base={`https://wa.me/${SITE.whatsapp}?text=`}>
+  <div class="container xm-gc__inner">
+
+    <!-- ── Tarjeta ── -->
+    <div class="xm-gc__stage" aria-hidden="true">
+      <div class="xm-gc__glow"></div>
+      <div class="xm-gc__card" data-gc-card>
+        <div class="xm-gc__ribbon xm-gc__ribbon--v"></div>
+        <div class="xm-gc__ribbon xm-gc__ribbon--h"></div>
+        <svg class="xm-gc__bow" viewBox="0 0 64 40" aria-hidden="true">
+          <path d="M32 20 C20 2, 2 4, 6 18 C9 28, 24 26, 32 20 Z" fill="#C8283F" />
+          <path d="M32 20 C44 2, 62 4, 58 18 C55 28, 40 26, 32 20 Z" fill="#B01F35" />
+          <path d="M32 20 L22 38 L27 37 L32 24 Z M32 20 L42 38 L37 37 L32 24 Z" fill="#9E1A2E" />
+          <circle cx="32" cy="20" r="5" fill="#E2B84B" />
+        </svg>
+        <div class="xm-gc__card-top">
+          <img src="/logos/PNG PEQUE LOGO.webp" alt="" class="xm-gc__logo" width="140" height="48" loading="lazy" />
+          <span class="xm-gc__chip"></span>
+        </div>
+        <div class="xm-gc__card-mid">
+          <span class="xm-gc__label">Gift Card</span>
+          <span class="xm-gc__amount" data-gc-amount>{clp(config.defaultAmount)}</span>
+        </div>
+        <div class="xm-gc__card-bottom">
+          <span>Navidad 2026</span>
+          <span>antocarz.cl</span>
+        </div>
+        <div class="xm-gc__shine"></div>
+      </div>
+    </div>
+
+    <!-- ── Contenido ── -->
+    <div class="xm-gc__content">
+      <span class="xm-gc__eyebrow">✦ Nuevo esta Navidad ✦</span>
+      <h2 class="xm-gc__title" id="xm-gc-title">
+        Regala una <em>Gift Card</em> Antocarz
+      </h2>
+      <p class="xm-gc__sub">
+        ¿No sabes qué radio, polarizado o alarma elegir? Regala el monto y que
+        elija quien la recibe. El regalo que siempre acierta.
+      </p>
+
+      <fieldset class="xm-gc__amounts">
+        <legend class="xm-gc__legend">Elige el monto</legend>
+        {config.amounts.map((a) => (
+          <label class="xm-gc__amount-opt">
+            <input type="radio" name="gc-amount" value={clp(a)} checked={a === config.defaultAmount} />
+            <span>{clp(a)}</span>
+          </label>
+        ))}
+        <label class="xm-gc__amount-opt xm-gc__amount-opt--other">
+          <input type="radio" name="gc-amount" value={OTHER} data-other />
+          <span>Otro monto</span>
+        </label>
+      </fieldset>
+
+      <ul class="xm-gc__perks" role="list">
+        {config.perks.map((p) => (
+          <li>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            {p}
+          </li>
+        ))}
+      </ul>
+
+      <a
+        class="xm-gc__cta"
+        href={waUrl(clp(config.defaultAmount))}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-wa-source="giftcard"
+        data-gc-cta
+      >
+        <span>Quiero mi Gift Card <strong data-gc-cta-amount>de {clp(config.defaultAmount)}</strong></span>
+        <span aria-hidden="true">🎁</span>
+      </a>
+      <p class="xm-gc__terms">{config.terms}</p>
+    </div>
+  </div>
+
+  <!-- ── Cómo funciona ── -->
+  <div class="container">
+    <ol class="xm-gc__steps" role="list">
+      {STEPS.map((s) => (
+        <li class="xm-gc__step">
+          <span class="xm-gc__step-n">{s.n}</span>
+          <div>
+            <strong>{s.title}</strong>
+            <span>{s.text}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-gc]');
+  if (root) {
+    const base = root.dataset.waBase ?? '';
+    const amountEl = root.querySelector<HTMLElement>('[data-gc-amount]');
+    const cta = root.querySelector<HTMLAnchorElement>('[data-gc-cta]');
+    const ctaAmount = root.querySelector<HTMLElement>('[data-gc-cta-amount]');
+    const card = root.querySelector<HTMLElement>('[data-gc-card]');
+
+    root.querySelectorAll<HTMLInputElement>('input[name="gc-amount"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const isOther = input.hasAttribute('data-other');
+        const amount = input.value;
+        if (amountEl) {
+          amountEl.textContent = isOther ? 'Tú eliges' : amount;
+          amountEl.classList.remove('is-pop');
+          void amountEl.offsetWidth; // reinicia la animación
+          amountEl.classList.add('is-pop');
+        }
+        if (ctaAmount) ctaAmount.textContent = isOther ? '' : `de ${amount}`;
+        if (cta) {
+          const text = isOther
+            ? 'Hola Antocarz 🎁 Vi su página web y quiero comprar una Gift Card para regalar esta Navidad, por otro monto.'
+            : `Hola Antocarz 🎁 Vi su página web y quiero comprar una Gift Card de ${amount} para regalar esta Navidad.`;
+          cta.href = base + encodeURIComponent(text);
+        }
+      });
+    });
+
+    // Inclinación 3D suave siguiendo el puntero (solo con mouse y sin reduced-motion).
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stage = root.querySelector<HTMLElement>('.xm-gc__stage');
+    if (card && stage && fine && !calm) {
+      stage.addEventListener('pointermove', (e) => {
+        const r = stage.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 12}deg)`;
+      });
+      stage.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    }
+  }
+</script>
+
+<style>
+  .xm-gc { display: none; }
+
+  :global(html[data-campaign="navidad"]) .xm-gc {
+    display: block;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 45% 60% at 22% 45%, rgba(226, 184, 75, 0.13) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 50% at 100% 0%, rgba(142, 27, 51, 0.25) 0%, transparent 70%),
+      linear-gradient(180deg, #0A1D14 0%, #0D2418 100%);
+    border-top: 1px solid rgba(226, 184, 75, 0.2);
+  }
+
+  .xm-gc__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 88px);
+    align-items: center;
+  }
+
+  /* ── Tarjeta ── */
+  .xm-gc__stage {
+    position: relative;
+    perspective: 1200px;
+    display: grid;
+    place-items: center;
+    padding: 28px 8px;
+  }
+  .xm-gc__glow {
+    position: absolute;
+    inset: 15% 10%;
+    background: radial-gradient(ellipse, rgba(226, 184, 75, 0.35), transparent 70%);
+    filter: blur(30px);
+  }
+  .xm-gc__card {
+    position: relative;
+    width: min(100%, 460px);
+    aspect-ratio: 1.586;
+    border-radius: 22px;
+    padding: clamp(18px, 3vw, 28px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: #fff;
+    background:
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 14px),
+      radial-gradient(ellipse 80% 90% at 0% 0%, #1E4A31 0%, transparent 60%),
+      linear-gradient(135deg, #123522 0%, #0B1F15 55%, #070F0B 100%);
+    border: 1px solid rgba(246, 217, 133, 0.55);
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.55),
+      0 0 0 6px rgba(226, 184, 75, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transform: rotateY(-8deg) rotateX(6deg);
+    transform-style: preserve-3d;
+    transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: xm-gc-float 6s ease-in-out infinite;
+  }
+  @keyframes xm-gc-float {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -8px; }
+  }
+
+  /* Cinta roja cruzada + moño */
+  .xm-gc__ribbon { position: absolute; background: linear-gradient(90deg, #A81C32, #D63149 50%, #A81C32); opacity: 0.92; }
+  .xm-gc__ribbon--v { top: 0; bottom: 0; right: 22%; width: 18px; }
+  .xm-gc__ribbon--h { left: 0; right: 0; top: 40%; height: 18px; background: linear-gradient(180deg, #A81C32, #D63149 50%, #A81C32); }
+  .xm-gc__bow {
+    position: absolute;
+    width: 96px;
+    right: calc(22% - 39px);
+    top: calc(40% - 30px);
+    z-index: 2;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  }
+
+  .xm-gc__card-top, .xm-gc__card-mid, .xm-gc__card-bottom { position: relative; z-index: 3; }
+  .xm-gc__card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .xm-gc__logo { height: clamp(32px, 4vw, 44px); width: auto; }
+  .xm-gc__chip {
+    width: 42px; height: 32px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #F6D985, #C49A2C);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+    margin-right: 30%;
+  }
+  .xm-gc__card-mid { display: flex; flex-direction: column; gap: 2px; }
+  .xm-gc__label {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    color: #F6D985;
+  }
+  .xm-gc__amount {
+    font-family: var(--font-headline);
+    font-weight: var(--weight-extrabold);
+    font-size: clamp(2rem, 4.4vw, 3rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    background: linear-gradient(100deg, #FFF3CC, #F6D985 40%, #E2B84B 70%, #C49A2C);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 20px rgba(226, 184, 75, 0.25);
+  }
+  .xm-gc__amount.is-pop { animation: xm-gc-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes xm-gc-pop {
+    0%   { transform: scale(0.85); opacity: 0.3; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .xm-gc__card-bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 30%;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .xm-gc__card-bottom span { white-space: nowrap; }
+  @media (max-width: 480px) {
+    .xm-gc__card-bottom { padding-right: 24%; font-size: 10px; letter-spacing: 0.1em; }
+  }
+  .xm-gc__shine {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.18) 48%, transparent 60%);
+    background-size: 250% 100%;
+    animation: xm-gc-shine 5s ease-in-out infinite;
+  }
+  @keyframes xm-gc-shine {
+    0%, 55% { background-position: 120% 0; }
+    100%    { background-position: -120% 0; }
+  }
+
+  /* ── Contenido ── */
+  .xm-gc__content { display: flex; flex-direction: column; gap: var(--space-5, 20px); }
+  .xm-gc__eyebrow {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-widest);
+    text-transform: uppercase;
+    color: #F6D985;
+  }
+  .xm-gc__title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+    line-height: 1.1;
+    color: #fff;
+  }
+  .xm-gc__title em {
+    font-style: italic;
+    background: linear-gradient(100deg, #F6D985, #E2B84B 50%, #E08A3C);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .xm-gc__sub {
+    color: var(--color-text-secondary);
+    font-size: clamp(var(--text-base), 1.5vw, var(--text-lg));
+    line-height: var(--leading-relaxed);
+    max-width: 520px;
+  }
+
+  .xm-gc__amounts {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .xm-gc__legend {
+    width: 100%;
+    margin-bottom: 10px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-bold);
+    color: rgba(255, 255, 255, 0.85);
+  }
+  .xm-gc__amount-opt { position: relative; cursor: pointer; }
+  .xm-gc__amount-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .xm-gc__amount-opt span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    font-weight: var(--weight-bold);
+    font-size: var(--text-sm);
+    color: #F6D985;
+    border: 1px solid rgba(226, 184, 75, 0.45);
+    background: rgba(226, 184, 75, 0.06);
+    transition: background 200ms ease, color 200ms ease, border-color 200ms ease, transform 200ms ease;
+  }
+  .xm-gc__amount-opt:hover span { border-color: #F6D985; transform: translateY(-1px); }
+  .xm-gc__amount-opt input:checked + span {
+    color: #1A1206;
+    border-color: transparent;
+    background: linear-gradient(135deg, #F6D985, #E2B84B 60%, #C49A2C);
+    box-shadow: 0 4px 18px rgba(226, 184, 75, 0.3);
+  }
+  .xm-gc__amount-opt input:focus-visible + span { outline: 2px solid #F6D985; outline-offset: 3px; }
+  .xm-gc__amount-opt--other span { font-weight: var(--weight-medium); }
+
+  .xm-gc__perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .xm-gc__perks li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--text-sm);
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .xm-gc__perks svg { width: 18px; height: 18px; flex-shrink: 0; color: #4CC27E; }
+
+  .xm-gc__cta {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: var(--space-2);
+    padding: 16px 28px;
+    border-radius: 999px;
+    font-size: var(--text-base);
+    font-weight: var(--weight-bold);
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(135deg, #D63149, #A81C32);
+    box-shadow: 0 8px 28px rgba(200, 40, 63, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .xm-gc__cta strong { color: #FFE3A3; }
+  .xm-gc__cta:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(200, 40, 63, 0.6); }
+  .xm-gc__terms { font-size: var(--text-xs); color: rgba(255, 255, 255, 0.45); }
+
+  /* ── Cómo funciona ── */
+  .xm-gc__steps {
+    list-style: none;
+    margin: clamp(40px, 5vw, 64px) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .xm-gc__step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(226, 184, 75, 0.18);
+  }
+  .xm-gc__step-n {
+    flex-shrink: 0;
+    width: 34px; height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-family: var(--font-headline);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    color: #1A1206;
+    background: linear-gradient(135deg, #F6D985, #E2B84B);
+  }
+  .xm-gc__step div { display: flex; flex-direction: column; gap: 2px; }
+  .xm-gc__step strong { color: #fff; font-size: var(--text-base); }
+  .xm-gc__step span { color: var(--color-text-secondary); font-size: var(--text-sm); line-height: 1.5; }
+
+  @media (max-width: 899px) {
+    .xm-gc__inner { grid-template-columns: 1fr; }
+    .xm-gc__card { transform: rotateY(0) rotateX(4deg); }
+    .xm-gc__steps { grid-template-columns: 1fr; }
+    .xm-gc__cta { align-self: stretch; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xm-gc__card, .xm-gc__shine, .xm-gc__amount.is-pop { animation: none; }
+  }
+</style>

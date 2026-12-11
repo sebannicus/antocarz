@@ -11,7 +11,7 @@
 
 import Button from '../ui/Button.astro';
 import { SITE } from '../../content/site';
-import { ACTIVE_CAMPAIGN } from '../../content/campaign';
+import { ACTIVE_CAMPAIGN, isCampaignLive } from '../../content/campaign';
 import HalloweenHeroScene from '../campaign/halloween/HalloweenHeroScene.astro';
 import NavidadHeroScene from '../campaign/navidad/NavidadHeroScene.astro';
 import NavidadCountdown from '../campaign/navidad/NavidadCountdown.astro';
@@ -25,8 +25,19 @@ const whatsappUrl = `https://wa.me/${SITE.whatsapp}?text=${whatsappMsg}`;
 const OFFERS_URL = '/productos?categoria=Ofertas';
 
 // href opcional: sin él, la slide lleva al filtro de Ofertas.
-type Slide = { src: string; alt: string; href?: string };
-const slides: Slide[] = [
+type Slide = { src: string; alt: string; href?: string; srcset?: string; set: 'campaign' | 'default' };
+
+// Con campaña de temporada, sus piezas reemplazan a las slides de siempre.
+// Se renderizan ambos juegos y el script deja solo el que corresponde según
+// html[data-campaign] — al terminar la campaña vuelven solas las de siempre.
+const campaignSlides: Slide[] = (ACTIVE_CAMPAIGN?.banners ?? []).map((b) => ({
+  src: b.src, srcset: b.srcset, alt: b.alt, set: 'campaign',
+}));
+const hasCampaignSlides = campaignSlides.length > 0;
+const campaignLive = Boolean(ACTIVE_CAMPAIGN && isCampaignLive(ACTIVE_CAMPAIGN, Astro.url));
+const activeSet: Slide['set'] = hasCampaignSlides && campaignLive ? 'campaign' : 'default';
+
+const defaultSlides: Omit<Slide, 'set'>[] = [
   { src: '/slides hero/BANNER POLARIZADOS.webp', alt: 'Polarizado con sellos y certificados — 5%, 28%, 35% y 70% — Antocarz' },
   { src: '/slides hero/oferta-septiembre-3.webp', alt: 'Protege tu vehículo — Alarmas y seguridad antirrobo Antocarz' },
   { src: '/slides hero/oferta-septiembre-4.webp', alt: 'La seguridad en tus manos — Cortacorriente y alarmas Antocarz' },
@@ -36,6 +47,14 @@ const slides: Slide[] = [
   { src: '/slides hero/SLIDE AUDIO.webp', alt: 'Venta e instalación de pantallas y audio — Antocarz Seguridad Automotriz' },
   { src: '/slides hero/SLIDE INMOB.webp', alt: 'Inmobilizador de distancia antiasalto — Antocarz Seguridad Automotriz' },
 ];
+
+const slides: Slide[] = [
+  ...campaignSlides,
+  ...defaultSlides.map((s) => ({ ...s, set: 'default' as const })),
+];
+// Primera slide de cada juego: la del juego activo se carga eager.
+const firstOf = (i: number) => slides.findIndex((s) => s.set === slides[i].set) === i;
+const isInitial = (i: number) => slides[i].set === activeSet && firstOf(i);
 
 // Franja animada inferior. El bloque se renderiza 2 veces para el loop
 // infinito (keyframes marquee = translateX(-50%)).
@@ -152,19 +171,29 @@ const marqueeItems: MarqueeItem[] = [
        exacto con el del header y el banner fijo (OfertaFija.astro), en vez de ir a
        borde de pantalla como antes. -->
   <div class="hero__slider-frame container">
-    <div class="hero__slider" id="hero-slider">
+    <div class="hero__slider" class:list={{ 'hero__slider--has-campaign': hasCampaignSlides }} id="hero-slider">
       {slides.map((slide, i) => (
-        <div class="hero__slide" class:list={{ 'hero__slide--active': i === 0 }}>
+        <div class="hero__slide" class:list={{ 'hero__slide--active': isInitial(i) }} data-set={slide.set}>
           <a href={slide.href ?? OFFERS_URL} data-wa-source="hero-slider">
-            <img src={slide.src} alt={slide.alt} class="hero__slide-img" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} />
+            <img
+              src={slide.src}
+              srcset={slide.srcset}
+              sizes={slide.srcset ? '(min-width: 1024px) 640px, 100vw' : undefined}
+              width={slide.set === 'campaign' ? 2560 : undefined}
+              height={slide.set === 'campaign' ? 922 : undefined}
+              alt={slide.alt}
+              class="hero__slide-img"
+              loading={isInitial(i) ? 'eager' : 'lazy'}
+              fetchpriority={isInitial(i) ? 'high' : 'auto'}
+            />
           </a>
         </div>
       ))}
 
       <!-- Dots dentro del panel del slider -->
       <div class="hero__dots">
-        {slides.map((_, i) => (
-          <button class="hero__dot" class:list={{ 'hero__dot--active': i === 0 }} data-slide={i} aria-label={`Slide ${i + 1}`}></button>
+        {slides.map((slide, i) => (
+          <button class="hero__dot" class:list={{ 'hero__dot--active': isInitial(i) }} data-set={slide.set} aria-label={`Slide ${slides.slice(0, i + 1).filter((s) => s.set === slide.set).length}`}></button>
         ))}
       </div>
     </div>
@@ -205,8 +234,20 @@ const marqueeItems: MarqueeItem[] = [
   // Solo controla el slider — el texto es siempre estático
   const SLIDE_DURATION = 5000;
 
+  // Juego activo: el de la campaña si <html data-campaign> está puesto y hay
+  // piezas de campaña; si no, el de siempre. El otro juego se saca del DOM.
+  const hasCampaignSlides = document.querySelector('.hero__slide[data-set="campaign"]') !== null;
+  const activeSet = hasCampaignSlides && document.documentElement.hasAttribute('data-campaign') ? 'campaign' : 'default';
+  document.querySelectorAll<HTMLElement>(`.hero__slide:not([data-set="${activeSet}"]), .hero__dot:not([data-set="${activeSet}"])`)
+    .forEach((el) => el.remove());
+
   const slides = Array.from(document.querySelectorAll<HTMLElement>('.hero__slide'));
   const dots   = Array.from(document.querySelectorAll<HTMLButtonElement>('.hero__dot'));
+  // El server pudo marcar como activa otra slide (si su evaluación de fecha
+  // difiere de la del navegador): se parte siempre desde la primera.
+  slides.forEach((s, i) => s.classList.toggle('hero__slide--active', i === 0));
+  dots.forEach((d, i) => d.classList.toggle('hero__dot--active', i === 0));
+  slides[0]?.querySelector('img')?.setAttribute('loading', 'eager');
   let current = 0;
   let timer: ReturnType<typeof setInterval>;
 
@@ -315,6 +356,37 @@ const marqueeItems: MarqueeItem[] = [
     object-position: center;
     display: block;
     background: #0D0D0D;
+  }
+
+  /* ── Slides de campaña (piezas 2560×922, ~2,78:1) ──
+     Las piezas de temporada traen logo y titular a la izquierda: no pueden
+     ir bajo el degradado ni montadas sobre el texto. Con campaña el slider
+     pasa a ser una tarjeta entera (sin recorte), al lado del texto en
+     desktop y debajo en mobile. */
+  :global(html[data-campaign]) .hero__slider--has-campaign {
+    aspect-ratio: 2560 / 922;
+    border-radius: var(--radius-lg, 12px);
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(226, 184, 75, 0.35);
+  }
+  :global(html[data-campaign]) .hero__slider--has-campaign .hero__slide-img { object-fit: cover; }
+  :global(html[data-campaign]) .hero__slider--has-campaign .hero__dots { bottom: var(--space-3); }
+
+  @media (min-width: 1024px) {
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__fade { display: none; }
+    :global(html[data-campaign]) .hero__slider--has-campaign {
+      /* Columna derecha, centrada respecto del texto (los 130px de abajo son del marquee). */
+      top: calc(50% - 65px);
+      bottom: auto;
+      transform: translateY(-50%);
+      width: calc(100% - 2 * var(--section-padding-x) - 520px - var(--space-10, 40px));
+      max-width: 660px;
+      aspect-ratio: 2560 / 922;
+    }
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__content { max-width: 520px; }
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__title {
+      font-size: clamp(var(--text-4xl), 5vw, 66px);
+    }
   }
 
   /* ── Degradado de fusión texto→slider ── */

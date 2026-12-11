@@ -23,6 +23,18 @@ export interface CampaignBanner {
   alt: string;
 }
 
+/** Gift Card de temporada (sección NavidadGiftCard + franja superior en el home). */
+export interface GiftCardConfig {
+  /** Montos sugeridos en CLP. El cliente puede pedir otro monto por WhatsApp. */
+  amounts: number[];
+  /** Monto que aparece seleccionado al cargar. */
+  defaultAmount: number;
+  /** Beneficios en una línea cada uno. */
+  perks: string[];
+  /** Letra chica bajo el CTA. */
+  terms: string;
+}
+
 export interface Campaign {
   id: string;
   enabled: boolean;
@@ -36,6 +48,8 @@ export interface Campaign {
   themeColor?: string;
   /** Una o más piezas; con varias, OfertaFija las rota (crossfade). */
   banners?: CampaignBanner[];
+  /** Si viene, el home muestra la Gift Card (franja superior + sección propia). */
+  giftCard?: GiftCardConfig;
 }
 
 export const HALLOWEEN_2026: Campaign = {
@@ -84,6 +98,17 @@ export const NAVIDAD_2026: Campaign = {
     navidadBanner(2, 'Tu felicidad y tu tranquilidad en nuestras manos — Navidad Antocarz'),
     navidadBanner(3, 'Tu felicidad y tu tranquilidad en nuestras manos — Antocarz Seguridad Automotriz'),
   ],
+  // ⚠️ Montos y condiciones PROPUESTOS — confirmar con Jonathan antes de producción.
+  giftCard: {
+    amounts: [20000, 50000, 100000, 200000],
+    defaultAmount: 50000,
+    perks: [
+      'Sirve para cualquier producto o instalación',
+      'Válida en Lautaro 812 y Balmaceda 2033',
+      'Física con sobre de regalo, o digital por WhatsApp',
+    ],
+    terms: 'Vigencia de 6 meses desde la compra. No canjeable por dinero.',
+  },
 };
 
 /** Momento objetivo del contador regresivo de la campaña de Navidad. */

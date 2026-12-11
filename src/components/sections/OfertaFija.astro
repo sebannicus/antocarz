@@ -14,12 +14,18 @@
  */
 import { ACTIVE_CAMPAIGN, isCampaignLive } from '../../content/campaign';
 
+interface Props {
+  /** Ocultar el banner mientras la campaña está activa (el home pone otra cosa en su lugar). */
+  hideDuringCampaign?: boolean;
+}
+const { hideDuringCampaign = false } = Astro.props;
+
 const campaignBanners = ACTIVE_CAMPAIGN?.banners ?? [];
 const hasCampaign = campaignBanners.length > 0;
 const showCampaign = Boolean(hasCampaign && ACTIVE_CAMPAIGN && isCampaignLive(ACTIVE_CAMPAIGN, Astro.url));
 ---
 
-<div class="container oferta-fija-wrap">
+<div class:list={['container oferta-fija-wrap', { 'oferta-fija-wrap--hide-campaign': hideDuringCampaign }]}>
   <a class:list={['oferta-fija', { 'oferta-fija--has-campaign': hasCampaign }]} href="/productos?categoria=Ofertas" data-wa-source="oferta-fija" aria-label="Ver productos en oferta">
     {hasCampaign && (
       <div class="oferta-fija__campaign" data-oferta-rotator>
@@ -114,4 +120,5 @@ const showCampaign = Boolean(hasCampaign && ACTIVE_CAMPAIGN && isCampaignLive(AC
     margin-inline: auto;
   }
   :global(html[data-campaign]) .oferta-fija--has-campaign .oferta-fija__img--default { display: none; }
+  :global(html[data-campaign]) .oferta-fija-wrap--hide-campaign { display: none; }
 </style>
