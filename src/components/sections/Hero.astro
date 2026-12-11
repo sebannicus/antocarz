@@ -379,14 +379,17 @@ const marqueeItems: MarqueeItem[] = [
       top: calc(50% - 65px);
       bottom: auto;
       transform: translateY(-50%);
-      width: calc(100% - 2 * var(--section-padding-x) - 520px - var(--space-10, 40px));
-      max-width: 660px;
+      /* El texto se angosta a 420px para dejarle más ancho a las piezas. */
+      width: calc(100% - 2 * var(--section-padding-x) - 420px - var(--space-8, 32px));
       aspect-ratio: 2560 / 922;
     }
-    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__content { max-width: 520px; }
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__content { max-width: 420px; }
     :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__title {
-      font-size: clamp(var(--text-4xl), 5vw, 66px);
+      font-size: clamp(var(--text-4xl), 4.4vw, 58px);
     }
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__sub { font-size: var(--text-base); }
+    /* Los botones quedan bajo el slider (no al lado): pueden salirse de los 420px sin chocar. */
+    :global(html[data-campaign]) .hero:has(.hero__slider--has-campaign) .hero__cta { width: max-content; flex-wrap: nowrap; }
   }
 
   /* ── Degradado de fusión texto→slider ── */

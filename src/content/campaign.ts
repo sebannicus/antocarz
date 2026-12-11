@@ -107,7 +107,7 @@ export const NAVIDAD_2026: Campaign = {
       'Válida en Lautaro 812 y Balmaceda 2033',
       'Física con sobre de regalo, o digital por WhatsApp',
     ],
-    terms: 'Vigencia de 6 meses desde la compra. No canjeable por dinero.',
+    terms: 'Vigencia de 2 meses desde la compra. No canjeable por dinero.',
   },
 };
 
